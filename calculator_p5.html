@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>簡易計算機</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --red: #E60012;
+            --black: #0A0A0A;
+            --white: #F5F5F5;
+            --gray: #8C8C8C;
+            --cut: polygon(0 0, 100% 3%, 100% 100%, 0 97%);
+            color-scheme: dark;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--black);
+            background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1.5px);
+            background-size: 6px 6px;
+            font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Microsoft JhengHei", sans-serif;
+            color: var(--white);
+            overflow-x: hidden;
+            padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+        }
+
+        /* 紅色錯位底板，形成卡片的陰影 */
+        .calc {
+            position: relative;
+            width: 100%;
+            max-width: 440px;
+        }
+
+        .calc::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: var(--red);
+            clip-path: var(--cut);
+            transform: translate(12px, 12px);
+        }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            background: var(--white);
+            clip-path: var(--cut);
+            padding: 44px 36px 36px;
+            color: var(--black);
+        }
+
+        h1 {
+            display: inline-block;
+            margin: 0 0 30px;
+            background: var(--black);
+            color: var(--white);
+            font-size: 1.25rem;
+            font-weight: 900;
+            letter-spacing: 0.2em;
+            padding: 8px 24px;
+            transform: skewX(-12deg);
+        }
+
+        h1 span {
+            display: inline-block;
+            transform: skewX(12deg);
+        }
+
+        .fields {
+            display: grid;
+            gap: 20px;
+        }
+
+        .field {
+            display: grid;
+            gap: 10px;
+        }
+
+        .field label {
+            justify-self: start;
+            background: var(--black);
+            color: var(--white);
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            padding: 3px 14px;
+            transform: skewX(-12deg);
+            cursor: pointer;
+        }
+
+        .field input {
+            width: 100%;
+            font: inherit;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--white);
+            background-color: var(--black);
+            border: none;
+            border-radius: 0;
+            padding: 12px 16px;
+            outline: none;
+            cursor: pointer;
+            clip-path: polygon(0 0, 100% 0, 97% 100%, 0 100%);
+            box-shadow: inset 6px 0 0 var(--red);
+            transition: box-shadow 0.15s ease;
+        }
+
+        .field input::placeholder {
+            color: #4A4A4A;
+        }
+
+        /* 目前正在輸入的欄位，白框提示 */
+        .field.active input {
+            box-shadow: inset 6px 0 0 var(--red), inset 0 0 0 2px var(--white);
+        }
+
+        /* 運算按鈕 */
+        .ops {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        .op {
+            font: inherit;
+            font-size: 1.4rem;
+            font-weight: 900;
+            line-height: 1.1;
+            color: var(--white);
+            background: var(--black);
+            border: none;
+            border-radius: 0;
+            padding: 10px 0 8px;
+            cursor: pointer;
+            clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+            transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+        }
+
+        .op small {
+            display: block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            color: var(--gray);
+        }
+
+        .op:hover {
+            background: #2A2A2A;
+        }
+
+        .op.on {
+            background: var(--red);
+            color: var(--white);
+        }
+
+        .op.on small {
+            color: #FFD6D9;
+        }
+
+        .op:active {
+            transform: scale(0.96);
+        }
+
+        /* 計算結果按鈕 */
+        .calc-btn {
+            margin-top: 14px;
+            width: 100%;
+            font: inherit;
+            font-size: 1.1rem;
+            font-weight: 900;
+            letter-spacing: 0.2em;
+            color: var(--white);
+            background: var(--red);
+            border: none;
+            border-radius: 0;
+            padding: 16px 0;
+            cursor: pointer;
+            clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
+            transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+        }
+
+        .calc-btn kbd {
+            font: inherit;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            margin-left: 6px;
+            opacity: 0.8;
+        }
+
+        .calc-btn:hover {
+            background: var(--white);
+            color: var(--red);
+        }
+
+        .calc-btn:active,
+        .op:active {
+            transform: scale(0.98);
+        }
+
+        button:focus-visible,
+        input:focus-visible {
+            outline: 3px solid var(--red);
+            outline-offset: 3px;
+        }
+
+        /* 結果區：黑底、紅色頂條、右對齊 */
+        .result {
+            margin-top: 28px;
+            min-height: 140px;
+            background: var(--black);
+            color: var(--white);
+            padding: 22px 26px;
+            box-shadow: inset 0 5px 0 var(--red);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-end;
+            text-align: right;
+            gap: 6px;
+        }
+
+        .result .expr {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--gray);
+            letter-spacing: 0.05em;
+            min-height: 1.5em;
+            animation: fade 0.3s ease;
+        }
+
+        .result .answer {
+            font-size: 2.6rem;
+            font-weight: 900;
+            color: var(--white);
+            word-break: break-all;
+            font-variant-numeric: tabular-nums;
+            transform: skewX(-8deg);
+            animation: slam 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+        }
+
+        .result .answer.is-empty {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #4A4A4A;
+            letter-spacing: 0.1em;
+        }
+
+        .result .answer.is-error {
+            font-size: 1.15rem;
+            font-weight: 900;
+            color: var(--red);
+        }
+
+        .hint {
+            margin: 16px 0 0;
+            font-size: 0.75rem;
+            line-height: 1.7;
+            color: #6B6B6B;
+            text-align: center;
+        }
+
+        @keyframes slam {
+            from {
+                opacity: 0;
+                transform: skewX(-8deg) scale(1.25);
+            }
+
+            to {
+                opacity: 1;
+                transform: skewX(-8deg) scale(1);
+            }
+        }
+
+        @keyframes fade {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .card {
+                padding: 36px 24px 28px;
+            }
+
+            .result .answer {
+                font-size: 2.1rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="calc">
+        <div class="card">
+            <h1><span>簡易計算機</span></h1>
+
+            <div class="fields">
+                <div class="field active" data-field="num1">
+                    <label for="num1">第一個數字</label>
+                    <input type="text" inputmode="none" id="num1" placeholder="0" readonly>
+                </div>
+
+                <div class="field" data-field="num2">
+                    <label for="num2">第二個數字</label>
+                    <input type="text" inputmode="none" id="num2" placeholder="0" readonly>
+                </div>
+            </div>
+
+            <div class="ops" role="group" aria-label="運算方式">
+                <button type="button" class="op" data-op="+">+<small>加</small></button>
+                <button type="button" class="op" data-op="-">−<small>減</small></button>
+                <button type="button" class="op" data-op="*">×<small>乘</small></button>
+                <button type="button" class="op" data-op="/">÷<small>除</small></button>
+            </div>
+
+            <button type="button" class="calc-btn" id="calc-btn">計算結果<kbd>Enter</kbd></button>
+
+            <section class="result" aria-live="polite">
+                <div class="expr" id="expr"></div>
+                <div class="answer is-empty" id="answer">結果會顯示在這裡</div>
+            </section>
+
+            <p class="hint">鍵盤：0–9 與 . 輸入數字 ／ + − * / 選擇運算 ／ Enter 計算 ／ Backspace 刪除 ／ Esc 清除</p>
+        </div>
+    </main>
+
+    <script>
+        const num1 = document.getElementById('num1');
+        const num2 = document.getElementById('num2');
+        const expr = document.getElementById('expr');
+        const answer = document.getElementById('answer');
+        const calcBtn = document.getElementById('calc-btn');
+        const opBtns = Array.from(document.querySelectorAll('.op'));
+        const fieldEls = {
+            num1: document.querySelector('[data-field="num1"]'),
+            num2: document.querySelector('[data-field="num2"]')
+        };
+
+        const symbols = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+
+        let op = null;               // 目前選取的運算符號
+        let active = 'num1';         // 目前輸入的欄位
+        let justComputed = false;    // 剛算完結果，下一次輸入數字會重新開始
+
+        function getInput() {
+            return active === 'num1' ? num1 : num2;
+        }
+
+        function setActive(name) {
+            active = name;
+            fieldEls.num1.classList.toggle('active', name === 'num1');
+            fieldEls.num2.classList.toggle('active', name === 'num2');
+        }
+
+        function setOp(symbol) {
+            op = symbol;
+            opBtns.forEach(btn => btn.classList.toggle('on', btn.dataset.op === symbol));
+        }
+
+        function showPlaceholder() {
+            expr.textContent = '';
+            answer.className = 'answer is-empty';
+            answer.textContent = '結果會顯示在這裡';
+        }
+
+        function showError(message) {
+            expr.textContent = '';
+            answer.className = 'answer is-error';
+            answer.textContent = message;
+        }
+
+        function clearAll() {
+            num1.value = '';
+            num2.value = '';
+            setOp(null);
+            setActive('num1');
+            justComputed = false;
+            showPlaceholder();
+        }
+
+        function inputDigit(d) {
+            if (justComputed) {
+                num1.value = '';
+                num2.value = '';
+                setActive('num1');
+                justComputed = false;
+            }
+
+            const el = getInput();
+
+            if (d === '.') {
+                if (el.value.includes('.')) return;
+                el.value = el.value === '' || el.value === '-' ? el.value + '0.' : el.value + '.';
+                return;
+            }
+
+            if (el.value === '0') {
+                el.value = d;
+            } else {
+                el.value += d;
+            }
+        }
+
+        function backspace() {
+            const el = getInput();
+            el.value = el.value.slice(0, -1);
+            justComputed = false;
+        }
+
+        function selectOperator(symbol) {
+            setOp(symbol);
+            setActive('num2');
+        }
+
+        function calculate() {
+            if (!op) {
+                showError('請先選擇運算方式');
+                return;
+            }
+
+            const a = parseFloat(num1.value);
+            const b = parseFloat(num2.value);
+
+            if (Number.isNaN(a)) {
+                showError('請輸入第一個數字');
+                return;
+            }
+            if (Number.isNaN(b)) {
+                showError('請輸入第二個數字');
+                return;
+            }
+
+            let value;
+            switch (op) {
+                case '+':
+                    value = a + b;
+                    break;
+                case '-':
+                    value = a - b;
+                    break;
+                case '*':
+                    value = a * b;
+                    break;
+                case '/':
+                    if (b === 0) {
+                        showError('不能除以 0');
+                        return;
+                    }
+                    value = a / b;
+                    break;
+            }
+
+            const text = Number.isInteger(value)
+                ? String(value)
+                : String(Number(value.toFixed(10)));
+
+            expr.textContent = `${a} ${symbols[op]} ${b} =`;
+            answer.className = 'answer';
+            answer.textContent = text;
+
+            // 結果放回第一個欄位，方便接著繼續運算
+            num1.value = text;
+            num2.value = '';
+            setOp(null);
+            setActive('num1');
+            justComputed = true;
+        }
+
+        // 滑鼠點擊
+        opBtns.forEach(btn => {
+            btn.addEventListener('click', () => selectOperator(btn.dataset.op));
+        });
+
+        calcBtn.addEventListener('click', calculate);
+
+        fieldEls.num1.addEventListener('click', () => setActive('num1'));
+        fieldEls.num2.addEventListener('click', () => setActive('num2'));
+
+        // 鍵盤輸入
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            const key = e.key;
+
+            if (/^[0-9]$/.test(key) || key === '.') {
+                inputDigit(key);
+            } else if (key === '+' || key === '*' || key === '/') {
+                selectOperator(key);
+            } else if (key === '-') {
+                // 第一個欄位為空時，「-」作為負號
+                if (active === 'num1' && num1.value === '') {
+                    num1.value = '-';
+                } else {
+                    selectOperator('-');
+                }
+            } else if (key === 'Enter' || key === '=') {
+                calculate();
+            } else if (key === 'Backspace') {
+                backspace();
+            } else if (key === 'Escape' || key === 'Delete') {
+                clearAll();
+            } else {
+                return;
+            }
+
+            e.preventDefault();
+        });
+
+        setActive('num1');
+    </script>
+</body>
+
+</html>
